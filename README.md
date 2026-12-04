@@ -26,6 +26,9 @@ The core tests and replay can also run on a clean checkout using `node --test te
 
 ## Evidence rules
 
+- Every capture opens a capture task bound to one object and inspection point at the moment the shutter flow starts. A camera result is routed back by task id when it returns, so the photograph and the ruler or crack points entered afterwards stay with the original task even if the keeper has since moved to another object or opened another capture for an anchor with the same label.
+- Each inspection point can hold several drafts at once. Switching objects, points or tabs never discards a draft; an older photograph stays markable after a new capture has been opened for the same point.
+- Withdrawing a capture tombstones its task: duplicate or late camera returns for that id are dropped and can never reappear or overwrite a photograph already held by another draft. Pending captures are listed in the Capture screen until they return or are withdrawn.
 - A photo carries original dimensions, object and anchor identity, direction, timestamp, ordered crack points and an optional ruler. In locally verified calibration, the photo's pixel-space polyline length is converted to millimeters by the ruler.
 - The baseline only permits comparison between two chronological observations of the same anchor with the same direction, verified scales and usable traces. An absolute difference of up to 0.50 mm is stable. Environment flags give context.
 - Dispatch freezes a list of anchor and observation IDs from its cutoff. Receipt uses the same anchor list and evidence captured during the journey, excluding the dispatch observation itself. Missing checkpoint evidence stays visible. New observations do not replace signed IDs.

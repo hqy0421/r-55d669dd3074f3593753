@@ -1,11 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 import { CameraView, useCameraPermissions } from "expo-camera";
-import { Text } from "react-native";
+import { Text, View } from "react-native";
 import type { CameraPanelProps } from "./cameraProps.ts";
 import { Action, Panel, errorText, ui } from "./design.tsx";
-import { keepPhoto } from "./photo.ts";
 
-export function CameraPanel({ onPhoto, onClose }: CameraPanelProps) {
+/**
+ * The camera panel is deliberately identity-blind about the current screen.
+ * It binds each result to the task id handed in when the panel opened, so a
+ * picture that resolves after the keeper has moved to another inspection
+ * point still comes back tagged with the task that pressed the shutter.
+ * Withdrawing the task unmounts the panel before the promise settles, and the
+ * registry tombstones the id so any duplicate or late return is discarded.
+ */
+export function CameraPanel({ taskId, onPhoto, onWithdraw, onClose }: CameraPanelProps) {
   const [permission, request] = useCameraPermissions();
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
@@ -24,9 +31,7 @@ export function CameraPanel({ onPhoto, onClose }: CameraPanelProps) {
     try {
       const result = await camera.current.takePictureAsync({ quality: 0.72 });
       if (!result) throw new Error("The camera returned no image.");
-      if (!mounted.current) return;
-      const media = await keepPhoto(result);
-      if (mounted.current) onPhoto(media);
+      if (mounted.current) onPhoto(taskId, result);
     } catch (failure) {
       if (mounted.current) setError(errorText(failure));
     } finally {
@@ -35,7 +40,7 @@ export function CameraPanel({ onPhoto, onClose }: CameraPanelProps) {
   }
 
   return (
-    <Panel title="Camera">
+    <Panel title={`Camera · ${taskId}`}>
       {permission?.granted ? (
         <>
           <CameraView ref={camera} facing="back" onCameraReady={() => setReady(true)}
@@ -51,7 +56,10 @@ export function CameraPanel({ onPhoto, onClose }: CameraPanelProps) {
         </>
       )}
       {error ? <Text style={ui.error} accessibilityRole="alert">{error}</Text> : null}
-      <Action text="Close camera" onPress={onClose} />
+      <View style={ui.row}>
+        <Action text="Close camera" onPress={() => onClose(taskId)} disabled={busy} />
+        <Action text="Withdraw capture" onPress={() => onWithdraw(taskId)} disabled={busy} />
+      </View>
     </Panel>
   );
 }
